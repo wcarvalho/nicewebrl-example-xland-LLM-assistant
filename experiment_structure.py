@@ -5,7 +5,7 @@ from typing import Optional
 from nicegui import ui
 import asyncio
 import nicewebrl
-from nicewebrl import JaxWebEnv, base64_npimage, TimeStep, TimestepWrapper
+from nicewebrl import JaxWebEnv, base64_npimage, Timestep, TimestepWrapper
 from nicewebrl import Stage, EnvStage, FeedbackStage
 from nicewebrl import get_logger
 import xminigrid
@@ -16,6 +16,7 @@ from rendering import render
 
 import os
 from dotenv import load_dotenv
+
 load_dotenv()
 
 logger = get_logger(__name__)
@@ -35,7 +36,7 @@ class PlaygroundTimestepWrapper(TimestepWrapper):
     return timestep.replace(observation=resized_obs)
 
   def step(self, key, state, action, params=None):
-    if isinstance(state, TimeStep):
+    if isinstance(state, Timestep):
       state = state.state
     timestep = self._env.step(params=params, timestep=state, action=action)
     resized_obs = jax.image.resize(
@@ -114,7 +115,9 @@ def describe_ruleset(ruleset) -> str:
 
 
 num_envs = 3
-def render_fn(timestep: nicewebrl.TimeStep):
+
+
+def render_fn(timestep: nicewebrl.Timestep):
   return render(timestep.state.grid, timestep.state.agent).astype(jnp.uint8)
 
 
@@ -156,7 +159,7 @@ def make_image_html(src):
 
 
 async def env_stage_display_fn(
-  stage: EnvStage, container: ui.element, timestep: TimeStep
+  stage: EnvStage, container: ui.element, timestep: Timestep
 ):
   rendered_img = stage.render_fn(timestep)
   new_obs_base64 = base64_npimage(rendered_img)
@@ -191,14 +194,13 @@ async def env_stage_display_fn(
     """)
 
 
-def evaluate_success_fn(timestep: TimeStep, params: Optional[object] = None):
+def evaluate_success_fn(timestep: Timestep, params: Optional[object] = None):
   return timestep.last() and timestep.reward > 0
 
 
-
 def make_environment_stages(
-    name: str = 'small-1m',
-    rng: jax.random.PRNGKey = jax.random.key(42)):
+  name: str = "small-1m", rng: jax.random.PRNGKey = jax.random.key(42)
+):
   # Create 5 different stages
   env_stages = []
 
@@ -214,8 +216,10 @@ def make_environment_stages(
   benchmark = xminigrid.load_benchmark(name=name)
   rule = benchmark.sample_ruleset(rng)
   env_params = env_params.replace(
-    ruleset=rule, # needed so that env compiles with right shapes
-    max_steps=MAX_EPISODE_TIMESTEPS, view_size=11)
+    ruleset=rule,  # needed so that env compiles with right shapes
+    max_steps=MAX_EPISODE_TIMESTEPS,
+    view_size=11,
+  )
   jax_web_env.precompile(dummy_env_params=env_params)
   vmap_render_fn = jax_web_env.precompile_vmap_render_fn(render_fn, env_params)
 
@@ -246,6 +250,7 @@ def make_environment_stages(
     )
     env_stages.append(environment_stage)
   return env_stages
+
 
 ########################################
 # Define Feedback Stage
@@ -299,16 +304,13 @@ def make_experiment(name: str, rng: jax.random.PRNGKey):
   env_stages = make_environment_stages(name=name, rng=rng)
   all_stages = [instruction_stage, *env_stages, feedback_stage]
   randomize = [False] + [True] * len(env_stages) + [False]
-  experiment = nicewebrl.Experiment(
-    blocks=all_stages,
-    randomize=randomize
-  )
+  experiment = nicewebrl.Experiment(blocks=all_stages, randomize=randomize)
   return experiment
+
 
 experiment_set = nicewebrl.ExperimentSet(
   experiments=dict(
-      small=make_experiment(name="small-1m", rng=jax.random.key(42)),
-      high=make_experiment(name="high-1m", rng=jax.random.key(43))
+    small=make_experiment(name="small-1m", rng=jax.random.key(42)),
+    high=make_experiment(name="high-1m", rng=jax.random.key(43)),
   )
-) 
-
+)

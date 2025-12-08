@@ -117,7 +117,9 @@ def jax_highlight_img(img: jnp.ndarray, alpha: float = 0.2) -> jnp.ndarray:
 # JAX-compatible detailed rendering functions
 def render_wall_jax(img: jnp.ndarray, color: int) -> jnp.ndarray:
   """Render a wall tile."""
-  return jax_fill_coords(img, jax_point_in_rect(0, 1, 0, 1), jnp.array([100, 100, 100], dtype=jnp.uint8))
+  return jax_fill_coords(
+    img, jax_point_in_rect(0, 1, 0, 1), jnp.array([100, 100, 100], dtype=jnp.uint8)
+  )
 
 
 def render_floor_jax(img: jnp.ndarray, color: int) -> jnp.ndarray:
@@ -520,10 +522,14 @@ def render(
 
     # Add grid lines (top and left edges) for all tiles
     tile_img = jax_fill_coords(
-      tile_img, jax_point_in_rect(0, 0.031, 0, 1), jnp.array([100, 100, 100], dtype=jnp.uint8)
+      tile_img,
+      jax_point_in_rect(0, 0.031, 0, 1),
+      jnp.array([100, 100, 100], dtype=jnp.uint8),
     )
     tile_img = jax_fill_coords(
-      tile_img, jax_point_in_rect(0, 1, 0, 0.031), jnp.array([100, 100, 100], dtype=jnp.uint8)
+      tile_img,
+      jax_point_in_rect(0, 1, 0, 0.031),
+      jnp.array([100, 100, 100], dtype=jnp.uint8),
     )
 
     # Downsample the tile (anti-aliasing)

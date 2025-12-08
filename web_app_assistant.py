@@ -17,7 +17,7 @@ import config
 import nicewebrl
 from nicewebrl.logging import setup_logging, get_logger
 from nicewebrl.utils import wait_for_button_or_keypress
-from nicewebrl import stages, TimeStep
+from nicewebrl import stages, Timestep
 import time
 import json
 from upload_google_data import save_to_gcs_with_retries, GOOGLE_CREDENTIALS
@@ -34,6 +34,7 @@ _user_locks = {}
 MODEL_IDX = int(os.getenv("MODEL", -1))
 model_list = ["gemini", "chatgpt"]
 model_counts = np.zeros(len(model_list), dtype=int)
+
 
 # DSPy configuration
 class GameAssistant(dspy.Signature):
@@ -68,7 +69,8 @@ def initialize_dspy_models():
   # Use config settings
   _dspy_models["gemini"] = dspy.LM(
     model=f"gemini/{config.GEMINI_MODEL}",
-    api_key=config.GEMINI_API_KEY, max_tokens=16000
+    api_key=config.GEMINI_API_KEY,
+    max_tokens=16000,
   )
 
   _dspy_models["claude"] = dspy.LM(
@@ -126,7 +128,7 @@ def get_object_name(object_type: int, object_color: int):
 
 
 def convert_state_to_text(
-  timestep: TimeStep,
+  timestep: Timestep,
   rule_text: str,
 ):
   gamestate = timestep.state
@@ -512,14 +514,14 @@ async def save_data(feedback=None, **kwargs):
   )
 
   ## Try to delete local files after successful upload
-  #from nicewebrl.stages import StageStateModel
+  # from nicewebrl.stages import StageStateModel
 
-  #logger.info(f"Deleting data for user {app.storage.browser['id']}")
-  #await StageStateModel.filter(session_id=app.storage.browser["id"]).delete()
-  #logger.info(
+  # logger.info(f"Deleting data for user {app.storage.browser['id']}")
+  # await StageStateModel.filter(session_id=app.storage.browser["id"]).delete()
+  # logger.info(
   #  f"Successfully deleted stage inforation for user {app.storage.browser['id']}"
-  #)
-  #for local_file in files_to_save:
+  # )
+  # for local_file in files_to_save:
   #  try:
   #    os.remove(local_file)
   #    logger.info(f"Successfully deleted local file: {local_file}")
@@ -548,7 +550,7 @@ async def run_stage(stage, container):
         stage_over_event.set()
 
   async def call_timer():
-    ui.notify("Time limit reached", type= "negative")
+    ui.notify("Time limit reached", type="negative")
     logger.info(f"Finished {stage.name} via timer")
     stage_over_event.set()
 
@@ -556,7 +558,7 @@ async def run_stage(stage, container):
     await stage.activate(container)
 
   minutes = 4
-  seconds = int(os.getenv("SECONDS", minutes*60))
+  seconds = int(os.getenv("SECONDS", minutes * 60))
   logger.info(f"will finish in {seconds} seconds")
   ui.timer(seconds, call_timer, once=True)
 
@@ -571,6 +573,7 @@ async def run_stage(stage, container):
       await handle_button_press()
 
   await stage_over_event.wait()
+
 
 async def check_if_over(container, episode_limit=60):
   minutes_passed = nicewebrl.get_user_session_minutes()
@@ -604,14 +607,15 @@ async def index(request: Request):
     ui.markdown("Please select the experiment size:")
 
     experiment_select = ui.select(
-      ['small', 'large'],
-      value='large',
+      ["small", "large"],
+      value="large",
       label="Select Experiment",
     )
 
     def on_selection_change():
       if experiment_select.value:
         ui.navigate.to(f"/{experiment_select.value}")
+
     start = ui.button("Start Experiment")
     start.on_click(on_selection_change)
 
